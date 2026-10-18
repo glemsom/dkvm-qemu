@@ -15,6 +15,7 @@ __pycache__/
 # IDE
 
 # Dev build output
+debug.log
 build/
 .idea/
 .vscode/
