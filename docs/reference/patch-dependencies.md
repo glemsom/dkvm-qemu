@@ -27,6 +27,7 @@ flowchart TD
 Two independent feature branches diverge from `0001`:
 - **Bus-lock-detect** (0004 → 0005) — independent feature touching same files
 - **Per-die L3 cache** (0006 → 0007 → 0008) — primary feature of this patchset
+- **Hide KVM hypervisor** (0009) — standalone anti-detection hardening, diverges from no patch
 
 ## Why This Order?
 
@@ -42,6 +43,7 @@ Patches are sorted for **correct build semantics** and **minimum conflict risk**
 | 0006 | Uses die topology from 0001 (`topo_info.dies_per_pkg`). Requires 0001's topology infrastructure. |
 | 0007 | References `l3_cache_per_die[]` storage defined in 0006. |
 | 0008 | Builds on 0007's CPUID encode infrastructure. Adds passthrough paths at same encode sites. |
+| 0009 (parallel) | Independent of all others. Appended last; touches only `x86_cpu_expand_features()`. |
 
 ## Can Patches Be Applied Individually?
 
@@ -55,6 +57,7 @@ Patches are sorted for **correct build semantics** and **minimum conflict risk**
 | 0006 | **No** | Adds properties and storage but no CPUID changes — no guest-visible effect. Requires 0001 for die topology validation. |
 | 0007 | **No** | CPUID encode changes need `l3_cache_per_die[]` from 0006. Without 0006, references to `env->l3_cache_per_die` won't compile. |
 | 0008 | **No** | Passthrough support depends on per-die infrastructure from 0007 and encode sites it modified. |
+| 0009 | **Yes** | Anti-detection hardening for `-cpu host,-kvm`. Touches only `x86_cpu_expand_features()`; no dependency on the topology/cache patches. |
 
 ## Interactions
 
@@ -70,6 +73,7 @@ Patches are sorted for **correct build semantics** and **minimum conflict risk**
 | 0006 | `cpu.h`, `cpu.c` | 0002, 0004 (cpu.h); all cpu.c patches |
 | 0007 | `cpu.c` | all cpu.c patches |
 | 0008 | `cpu.c` | all cpu.c patches |
+| 0009 | `cpu.c` | all cpu.c patches |
 
 ### Specific Interaction Risks
 
@@ -117,3 +121,4 @@ Patches are sorted for **correct build semantics** and **minimum conflict risk**
 | 0006 | `cpu.h`, `cpu.c` | 0001 | No | Adds `l3_cache_per_die[]`, properties, realize init, finalize. Largest patch. Adds `instance_finalize` to `X86CPU`. |
 | 0007 | `cpu.c` | 0006 | No | Modifies 3 CPUID encode sites. No new types or properties. |
 | 0008 | `cpu.c` | 0007 | No | Adds passthrough branches at the same 3 encode sites. Depends on 0007's per-die selection pattern. |
+| 0009 | `cpu.c` | none | Yes | Clears hypervisor CPUID bits and `hyperv_features` when `expose_kvm=false`. Independent of all other patches. |
