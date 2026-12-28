@@ -64,6 +64,8 @@ When `host-cache-info=on`, overridden dies use these hardcoded values as base ge
 
 | Parameter | Value |
 |-----------|-------|
+| type | `UNIFIED_CACHE` |
+| size | 32 MiB (overrideable via `l3-cache-size-die<N>`) |
 | line_size | 64 |
 | associativity | 16 (overrideable via `l3-cache-assoc-die<N>`) |
 | partitions | 1 |

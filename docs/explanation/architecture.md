@@ -59,6 +59,8 @@ In passthrough mode (`-cpu host`), overridden dies cannot clone a model L3 (ther
 
 | Parameter | Default value |
 |-----------|---------------|
+| type | `UNIFIED_CACHE` |
+| size | 32 MiB |
 | line_size | 64 |
 | associativity | 16 |
 | partitions | 1 |

@@ -17,7 +17,7 @@ diff --git a/target/i386/cpu.c b/target/i386/cpu.c
 index cdb1de670..0583679f4 100644
 --- a/target/i386/cpu.c
 +++ b/target/i386/cpu.c
-@@ -10388,6 +10388,83 @@ static void x86_cpu_realizefn(DeviceState *dev, Error **errp)
+@@ -10388,6 +10388,84 @@ static void x86_cpu_realizefn(DeviceState *dev, Error **errp)
              env->cache_info = legacy_intel_cache_info;
          }
      }
@@ -67,9 +67,10 @@ index cdb1de670..0583679f4 100644
 +                    } else {
 +                        /* Fallback: hardcoded Zen5 defaults (passthrough mode) */
 +                        l3 = g_malloc0(sizeof(*l3));
-+                        l3->type = DATA_CACHE;
++                        l3->type = UNIFIED_CACHE;
 +                        l3->level = 3;
 +                        l3->line_size = 64;
++                        l3->size = 32 * MiB;
 +                        l3->associativity = 16;
 +                        l3->partitions = 1;
 +                        l3->lines_per_tag = 1;
@@ -101,7 +102,7 @@ index cdb1de670..0583679f4 100644
  
  #ifndef CONFIG_USER_ONLY
      MachineState *ms = MACHINE(qdev_get_machine());
-@@ -10449,6 +10526,18 @@ static void x86_cpu_unrealizefn(DeviceState *dev)
+@@ -10449,6 +10527,18 @@ static void x86_cpu_unrealizefn(DeviceState *dev)
      xcc->parent_unrealize(dev);
  }
  
@@ -120,7 +121,7 @@ index cdb1de670..0583679f4 100644
  typedef struct BitProperty {
      FeatureWord w;
      uint64_t mask;
-@@ -10935,6 +11024,23 @@ static const Property x86_cpu_properties[] = {
+@@ -10935,6 +11025,23 @@ static const Property x86_cpu_properties[] = {
                       pdcm_on_even_without_pmu, false),
      DEFINE_PROP_BOOL("x-force-cpuid-0x80000026", X86CPU, force_cpuid_0x80000026,
                       false),
@@ -144,7 +145,7 @@ index cdb1de670..0583679f4 100644
  };
  
  #ifndef CONFIG_USER_ONLY
-@@ -11082,6 +11188,7 @@ static const TypeInfo x86_cpu_type_info = {
+@@ -11082,6 +11189,7 @@ static const TypeInfo x86_cpu_type_info = {
      .instance_align = __alignof(X86CPU),
      .instance_init = x86_cpu_initfn,
      .instance_post_init = x86_cpu_post_initfn,
