@@ -32,10 +32,10 @@ skips all Hyper-V MSRs.
  1 file changed, 15 insertions(+)
 
 diff --git a/target/i386/cpu.c b/target/i386/cpu.c
-index abcdef1..1234567 100644
+index b504a02..fdb588f 100644
 --- a/target/i386/cpu.c
 +++ b/target/i386/cpu.c
-@@ -9613,6 +9613,21 @@
+@@ -9913,6 +9913,21 @@ void x86_cpu_expand_features(X86CPU *cpu, Error **errp)
  
      if (!kvm_enabled() || !cpu->expose_kvm) {
          env->features[FEAT_KVM] = 0;
@@ -57,5 +57,3 @@ index abcdef1..1234567 100644
      }
  
      /*
--- 
-2.43.0

@@ -3,7 +3,7 @@
 This tutorial walks through installing a pre-built DKVM QEMU package on Alpine Linux using the APK repository. By the end, you will have a working `qemu-system-x86_64` binary with per-die asymmetric L3 cache support and verify it boots a VM.
 
 **Time required:** ~2 minutes  
-**Prerequisites:** Alpine Linux (v3.24 tested), internet connection, `root` or `sudo` access
+**Prerequisites:** Alpine Linux (v3.25.1 tested), internet connection, `root` or `sudo` access
 
 ---
 
@@ -91,7 +91,7 @@ qemu-system-x86_64 --version
 
 Expected output (version may vary slightly):
 ```
-QEMU emulator version 11.0.5
+QEMU emulator version 11.1.4
 Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
 ```
 
@@ -111,7 +111,7 @@ No error output means the properties are recognized. If you see `Property 'l3-ca
 
 | Symptom | Likely cause | Fix |
 |---------|-------------|-----|
-| `ERROR: unable to select packages: ...` | Version conflict with other repos | Check Alpine version: `cat /etc/alpine-release`. DKVM packages target Alpine v3.24 |
+| `ERROR: unable to select packages: ...` | Version conflict with other repos | Check Alpine version: `cat /etc/alpine-release`. DKVM packages target Alpine v3.25.1 |
 | `WARNING: Integrity check: ...` | Wrong or missing signing key | Re-do Step 1 |
 | `qemu-system-x86_64: command not found` | Package not installed | `apk list --installed | grep qemu` to verify |
 | Property `l3-cache-size-die0` not found | Wrong CPU model or unpatched binary | `qemu-system-x86_64 -cpu help` — use `EPYC-Turin` or `EPYC-Genoa` |
@@ -144,7 +144,7 @@ qemu-system-x86_64 \
   -cpu EPYC-Turin,l3-cache-size-die0=33554432,l3-cache-size-die1=100663296 \
   -smp 4,dies=2,cores=2,threads=1 \
   -m 2G \
-  -cdrom /path/to/alpine-virt-3.24-x86_64.iso \
+  -cdrom /path/to/alpine-virt-3.25.1-x86_64.iso \
   -drive file=test-disk.qcow2,format=qcow2 \
   -display none \
   -serial mon:stdio

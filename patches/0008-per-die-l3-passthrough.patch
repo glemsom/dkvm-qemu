@@ -18,10 +18,10 @@ as before (passthrough behavior unchanged).
 ---
 
 diff --git a/target/i386/cpu.c b/target/i386/cpu.c
-index abcdef1..fedcba9 100644
+index 2efd65c..b504a02 100644
 --- a/target/i386/cpu.c
 +++ b/target/i386/cpu.c
-@@ -8634,6 +8634,17 @@
+@@ -8786,6 +8786,17 @@ void cpu_x86_cpuid(CPUX86State *env, uint32_t index, uint32_t count,
  
          /* cache info: needed for Core compatibility */
          if (cpu->cache_info_passthrough) {
@@ -39,7 +39,7 @@ index abcdef1..fedcba9 100644
              x86_cpu_get_cache_cpuid(index, count, eax, ebx, ecx, edx);
              /*
               * QEMU has its own number of cores/logical cpus,
-@@ -9090,7 +9101,20 @@
+@@ -9242,7 +9253,20 @@ void cpu_x86_cpuid(CPUX86State *env, uint32_t index, uint32_t count,
          }
  
          if (cpu->cache_info_passthrough) {
@@ -60,7 +60,7 @@ index abcdef1..fedcba9 100644
              break;
          }
  
-@@ -9183,6 +9207,17 @@
+@@ -9335,6 +9359,17 @@ void cpu_x86_cpuid(CPUX86State *env, uint32_t index, uint32_t count,
      case 0x8000001D:
          *eax = 0;
          if (cpu->cache_info_passthrough) {

@@ -45,7 +45,7 @@ docker run --rm \
     -e PACKAGER_PRIVKEY="/keys/signkey.rsa" \
     -e SIGNPUBKEY="/keys/signkey.rsa.pub" \
     -w /repo \
-    alpine:3.23 sh -c "
+    alpine:3.25.1 sh -c "
         apk update && \
         apk add --no-cache alpine-sdk && \
         apk --allow-untrusted index *.apk -o APKINDEX.tar.gz && \

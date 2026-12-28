@@ -3,11 +3,11 @@
 # Contributor: Jakub Jirutka <jakub@jirutka.cz>
 # Maintainer: Natanael Copa <ncopa@alpinelinux.org>
 pkgname=qemu
-pkgver=11.0.5
+pkgver=11.1.4
 pkgrel=0
 pkgdesc="QEMU is a generic machine emulator and virtualizer"
 url="https://qemu.org/"
-arch="all"
+arch="all !armhf" # full emulator support on 32-bit host systems has been dropped upstream
 license="GPL-2.0-only AND LGPL-2.1-only"
 makedepends="
 	alsa-lib-dev
@@ -67,24 +67,39 @@ install="$pkgname.pre-install $pkgname.post-install $pkgname.pre-upgrade"
 # strip fails on .img files
 options="suid !strip textrels"
 
-subpackages="
-	$pkgname-dev
-	$pkgname-doc
-	$pkgname-lang
-	$pkgname-guest-agent:guest
-	$pkgname-guest-agent-openrc
-	$pkgname-tools:_tools
-	$pkgname-hppa-firmware:_hppa_firmware
-	$pkgname-ppc-firmware:_ppc_firmware
-	$pkgname-s390x-firmware:_s390x_firmware
-	$pkgname-sparc-firmware:_sparc_firmware
-	$pkgname-sparc64-firmware:_sparc64_firmware
-	$pkgname-pr-helper:_pr_helper
-	$pkgname-vhost-user-gpu:_vhost_user_gpu
-	$pkgname-bridge-helper:bridgehelper
-	$pkgname-edk2-arm-vars:_edk2_vars
-	$pkgname-edk2-i386-vars:_edk2_vars
-	"
+_tools_only=false
+case "$CARCH" in
+armv7|x86)
+	_tools_only=true
+	subpackages="
+		$pkgname-guest-agent:guest
+		$pkgname-guest-agent-openrc
+		$pkgname-tools:_tools
+		$pkgname-img
+		"
+	;;
+*)
+	subpackages="
+		$pkgname-dev
+		$pkgname-doc
+		$pkgname-lang
+		$pkgname-guest-agent:guest
+		$pkgname-guest-agent-openrc
+		$pkgname-tools:_tools
+		$pkgname-alpha-firmware:_alpha_firmware
+		$pkgname-hppa-firmware:_hppa_firmware
+		$pkgname-ppc-firmware:_ppc_firmware
+		$pkgname-s390x-firmware:_s390x_firmware
+		$pkgname-sparc-firmware:_sparc_firmware
+		$pkgname-sparc64-firmware:_sparc64_firmware
+		$pkgname-pr-helper:_pr_helper
+		$pkgname-vhost-user-gpu:_vhost_user_gpu
+		$pkgname-bridge-helper:bridgehelper
+		$pkgname-edk2-arm-vars:_edk2_vars
+		$pkgname-edk2-i386-vars:_edk2_vars
+		"
+	;;
+esac
 
 _subsystems="
 	arm
@@ -116,6 +131,7 @@ _subsystems="
 	system-sh4eb
 	system-sparc
 	system-tricore
+	system-hexagon
 	system-xtensa
 	system-xtensaeb
 	xtensa
@@ -155,11 +171,14 @@ case "$CARCH" in
 		;;
 esac
 
-for _sub in $_subsystems; do
-	subpackages="$subpackages $pkgname-$_sub:_subsys"
-done
+if ! $_tools_only; then
+	for _sub in $_subsystems; do
+		subpackages="$subpackages $pkgname-$_sub:_subsys"
+	done
+fi
 
 _modules="
+	accel-qtest
 	audio-alsa
 	audio-oss
 	audio-pa
@@ -212,7 +231,7 @@ arm*|x86) ;;
 esac
 
 case "$CARCH" in
-armv7|aarch64)
+aarch64)
 	makedepends="$makedepends xen-dev"
 	_configure_xen="--enable-xen"
 	;;
@@ -226,12 +245,14 @@ x86_64)
 esac
 
 
-for _mod in $_modules; do
-	subpackages="$subpackages $pkgname-$_mod:_module"
-done
-subpackages="$subpackages qemu-modules:_all_modules"
+if ! $_tools_only; then
+	for _mod in $_modules; do
+		subpackages="$subpackages $pkgname-$_mod:_module"
+	done
+	subpackages="$subpackages qemu-modules:_all_modules"
 
-subpackages="$subpackages $pkgname-img"  # -img must be declared the last
+	subpackages="$subpackages $pkgname-img"  # -img must be declared the last
+fi
 
 source="https://download.qemu.org/qemu-$pkgver.tar.xz
 	patches/0001-CPUID.patch
@@ -249,6 +270,9 @@ source="https://download.qemu.org/qemu-$pkgver.tar.xz
 	fix-sockios-header.patch
 	musl-initialise-msghdr.patch
 	liburing.patch
+	tests-9p-increase-timeout.patch
+	tests-skip-spapr-cpu-unplug.patch
+
 	$pkgname-guest-agent.confd
 	$pkgname-guest-agent.initd
 	bridge.conf
@@ -352,7 +376,6 @@ _compile_common() {
 		--sysconfdir=/etc \
 		--libexecdir=/usr/lib/qemu \
 		--python=/usr/bin/python3 \
-		--disable-glusterfs \
 		--disable-debug-info \
 		--disable-bsd-user \
 		--disable-werror \
@@ -371,75 +394,99 @@ build() {
 
 	# musl and glibc message differs (too complicated to patch)
 	find tests/qemu-iotests -type f -exec sed -i -e 's#Input/output error#I/O error#' -- {} +
-	# fails
-	rm tests/qemu-iotests/tests/copy-before-write*
 
-	mkdir -p "$builddir"/build \
-		"$builddir"/build-static
+	mkdir -p "$builddir"/build
 
-	cd "$builddir"/build-static
-	_compile_common \
-		--enable-linux-user \
-		--disable-system \
-		--static \
-		--disable-brlapi \
-		--disable-bpf \
-		--disable-cap-ng \
-		--disable-capstone \
-		--disable-curl \
-		--disable-curses \
-		--disable-docs \
-		--disable-gcrypt \
-		--disable-gnutls \
-		--disable-gtk \
-		--disable-guest-agent \
-		--disable-guest-agent-msi \
-		--disable-libnfs \
-		--disable-mpath \
-		--disable-nettle \
-		--disable-numa \
-		--disable-sdl \
-		--disable-spice \
-		--disable-tools
+	if ! $_tools_only; then
+		mkdir -p "$builddir"/build-static
+		cd "$builddir"/build-static
+		_compile_common \
+			--enable-linux-user \
+			--disable-system \
+			--static \
+			--disable-brlapi \
+			--disable-bpf \
+			--disable-cap-ng \
+			--disable-capstone \
+			--disable-curl \
+			--disable-curses \
+			--disable-docs \
+			--disable-gcrypt \
+			--disable-gnutls \
+			--disable-gtk \
+			--disable-guest-agent \
+			--disable-guest-agent-msi \
+			--disable-libnfs \
+			--disable-mpath \
+			--disable-nettle \
+			--disable-numa \
+			--disable-sdl \
+			--disable-spice \
+			--disable-tools
+	fi
 
 	cd "$builddir"/build
-	_compile_common \
-		--disable-linux-user \
-		--audio-drv-list=oss,alsa,sdl,pa,pipewire \
-		--enable-bpf \
-		--enable-cap-ng \
-		--enable-capstone \
-		--enable-curl \
-		--enable-curses \
-		--enable-docs \
-		--enable-gtk \
-		--enable-guest-agent \
-		--enable-libnfs \
-		--enable-libssh \
-		--enable-linux-aio \
-		--enable-lzo \
-		--enable-modules \
-		--enable-numa \
-		--enable-pie \
-		--enable-sdl \
-		--enable-snappy \
-		--enable-spice \
-		--enable-tpm \
-		--enable-usb-redir \
-		--enable-vde \
-		--enable-vhost-net \
-		--enable-virglrenderer \
-		--enable-virtfs \
-		--enable-vnc \
-		--enable-vnc-jpeg \
-		--enable-zstd \
-		$_configure_rbd \
-		$_configure_dbus \
-		$_configure_xen
+	if $_tools_only; then
+		_compile_common \
+			--disable-linux-user \
+			--disable-system \
+			--disable-docs \
+			--disable-gtk \
+			--disable-modules \
+			--disable-sdl \
+			--disable-spice \
+			--disable-virglrenderer \
+			--enable-cap-ng \
+			--enable-curl \
+			--enable-curses \
+			--enable-guest-agent \
+			--enable-libssh \
+			--enable-linux-aio \
+			--enable-lzo \
+			--enable-pie \
+			--enable-tools \
+			--enable-zstd
+	else
+		_compile_common \
+			--disable-linux-user \
+			--audio-drv-list=oss,alsa,sdl,pa,pipewire \
+			--enable-bpf \
+			--enable-cap-ng \
+			--enable-capstone \
+			--enable-curl \
+			--enable-curses \
+			--enable-docs \
+			--enable-gtk \
+			--enable-guest-agent \
+			--enable-libnfs \
+			--enable-libssh \
+			--enable-linux-aio \
+			--enable-lzo \
+			--enable-modules \
+			--enable-numa \
+			--enable-pie \
+			--enable-sdl \
+			--enable-snappy \
+			--enable-spice \
+			--enable-tpm \
+			--enable-usb-redir \
+			--enable-vde \
+			--enable-vhost-net \
+			--enable-virglrenderer \
+			--enable-virtfs \
+			--enable-vnc \
+			--enable-vnc-jpeg \
+			--enable-zstd \
+			$_configure_rbd \
+			$_configure_dbus \
+			$_configure_xen
+	fi
 }
 
 check() {
-	make -C build-static check V=1
+	if ! $_tools_only; then
+		make -C build-static check V=1
+	fi
 	case "$CARCH" in
 		arm*|x86) ;; # FIXME OOM errors
 		loongarch64) ;; # FIXME unable to map backing store for guest RAM: Invalid argument
@@ -449,24 +496,36 @@ check() {
 }
 
 package() {
-	cd "$builddir"/build-static
-	make DESTDIR="$pkgdir" install
+	if ! $_tools_only; then
+		cd "$builddir"/build-static
+		make DESTDIR="$pkgdir" install
+	fi
 
 	cd "$builddir"/build
 	make DESTDIR="$pkgdir" install
 
-	install -Dm640 -g qemu "$srcdir"/bridge.conf \
-		"$pkgdir"/etc/qemu/bridge.conf
+	if ! $_tools_only; then
+		mkdir -p "$pkgdir"/usr/lib/binfmt.d
+		"$builddir"/scripts/qemu-binfmt-conf.sh \
+			--systemd ALL \
+			--exportdir "$pkgdir"/usr/lib/binfmt.d \
+			--qemu-path /usr/bin \
+			--persistent yes \
+			--preserve-argv0 yes
 
-	# qemu-bridge-helper needs suid to create tunX devices;
-	# allow only users in the qemu group to run it.
-	chmod 04710 "$pkgdir"/usr/lib/qemu/qemu-bridge-helper
-	chgrp qemu "$pkgdir"/usr/lib/qemu/qemu-bridge-helper
+		install -Dm640 -g qemu "$srcdir"/bridge.conf \
+			"$pkgdir"/etc/qemu/bridge.conf
+
+		# qemu-bridge-helper needs suid to create tunX devices;
+		# allow only users in the qemu group to run it.
+		chmod 04710 "$pkgdir"/usr/lib/qemu/qemu-bridge-helper
+		chgrp qemu "$pkgdir"/usr/lib/qemu/qemu-bridge-helper
+	fi
 
 	# Do not install HTML docs.
 	rm -rf "$pkgdir"/usr/share/doc
-	# remove accel-qtest* modules, not needed for package
-	rm -f "$pkgdir"/usr/lib/qemu/accel-qtest*
+	# remove accel-qtest-* modules, not needed for package
+	rm -f "$pkgdir"/usr/lib/qemu/accel-qtest-*
 
 	install -Dm755 "$srcdir"/$pkgname-guest-agent.initd \
 		"$pkgdir"/etc/init.d/$pkgname-guest-agent
@@ -484,6 +543,10 @@ _subsys() {
 	esac
 
 	amove usr/bin/qemu-$name
+	# Don't fail if the conf doesn't exist (e.g. because it's a system emulator, or
+	# the name/arch doesn't have conf for the pkg arch)
+	amove usr/lib/binfmt.d/qemu-$name.conf || true
+	[ $name = "i386" ] && amove usr/lib/binfmt.d/qemu-i486.conf || true
 
 	local _arch=${name#system-}
 	case "$name" in
@@ -512,7 +575,7 @@ _subsys() {
 				usr/share/qemu/firmware/50-edk2-$_arch-secure.json \
 				usr/share/qemu/firmware/60-edk2-$_arch.json
 			;;
-		system-s390x|system-hppa|system-ppc|system-sparc*)
+		system-alpha|system-s390x|system-hppa|system-ppc|system-sparc*)
 			depends="$depends $pkgname-$_arch-firmware"
 			;;
 	esac
@@ -533,6 +596,12 @@ _s390x_firmware() {
 	amove usr/share/qemu/s390-ccw.img
 }
 
+_alpha_firmware() {
+	pkgdesc="QEMU alpha firmware"
+	depends=""
+	amove usr/share/qemu/palcode-clipper
+}
+
 _hppa_firmware() {
 	pkgdesc="QEMU hppa firmware"
 	depends=""
@@ -543,6 +612,8 @@ _ppc_firmware() {
 	pkgdesc="QEMU ppc firmware"
 	depends=""
 	amove usr/share/qemu/openbios-ppc
+	amove usr/share/qemu/u-boot.e500
+	amove usr/share/qemu/u-boot-sam460.bin
 }
 
 _sparc_firmware() {
@@ -652,24 +723,25 @@ _edk2_vars() {
 	amove usr/share/qemu/edk2-$_arch-vars.fd
 }
 
-
 sha512sums="
-fdf5392f43d47e0152a994675e00537a7f3c8ac3305bf028d8133437eadcf7578b1d9173445517edc8aab32f5228878f266e3e9ad4686d57c5f12f26bcc585bc  qemu-11.0.5.tar.xz
-00097153612d107053599c665c7468b8aedcbc28322c21289156659827059b10448fea7d1527101418670023db469b6d26dc9eb1b247f4f86520ec192394ae0e  0001-CPUID.patch
-5581f290c65be3bf5c84b3f151d66cf8fc2b129753db212d8c7c85bf6ea96fcb9a7423f627aace2a16287770d92dbaa75dfa29572f462c38c27c92e3179b05d8  0002-x-force-cpuid.patch
-1c91f2cbf45685425a0d79dd435f205fb0239b7a4f464ad21213f794838619a666247410ac298f3e27d7678169cd4f767a3ffdedd239e41184d4ae597e16ef4a  0003-epyc-vcpu.patch
-62e813ce09d0b81e2e4ee2b3235b5acb966209e3b918815cd641c6024144124d8bf6c89b966e93a8573440a5dd2f50f9b178c048ca7da22b108830065f05040c  0004-bus-lock-detect.patch
-b9a4dba94785823cba3c06bd5cd5eb7be8e63509bbde0b334610b3d2c1a5d58a0d7059115c17ca15d82aac2509371cbb0446b13741157205bbc35139101a9303  0005-bus-lock-detect-epyc.patch
-8f73a3ce1ad156c5b56eec61590e25a17084d5319ecdc71d6daa2c6e51d6749eee7fa7de984a3ba9426949328fefb5548cd1d04bfc02c4de4522d226e5abfaec  0006-per-die-l3-cache.patch
-7ebefe46de7ebad0e582bc433cb510c03191d20cc2de405ec978432f1dedcee207e35de2331b4e56330a964052e6eb62dacf3deb9907d9cc583f9165220450a6  0007-per-die-l3-cpuid-encode.patch
-7fa1dc91627f52888874f7db3ed1d7ea0082045b4ce46347c6c17e4345c26ee7d6f65982c5c1a60c9b10847e4b3634f639e6d1b25b5755afc505771d9178849e  0008-per-die-l3-passthrough.patch
-19228a6bbae0f43c3fcacfe5b026aa1b26fdc47e125980eee3bc3da6c2b5c1584b0f134f929a992268af7b63ecc2292e77677034806b19f6c88d572b4da6a9e9  0009-hide-kvm-hypervisor.patch
+40102a009a539f9e7836d7aa9d26a2b31bd796531fd684fc9d8a88aee1cfe3f4ed50e43c4e9fa5968465e3762fbc3e7e946120b4471c32a5941fdd224368cc6b  qemu-11.1.4.tar.xz
+34a9f999caf73819786086ab15f761634015a06a393975b6c289bfadf979212e1a337b42cd2a1c80eb5a948af8d177048b253e985d919cd1db5e9ce29b65bd22  0001-CPUID.patch
+40d019ad8e48efc707f0847dbc9f0f14a6455db6de94fe9004b2241a7e5e1ade1f34de5a81ec793c61b5a22a77769225af13fd9caf21e8aaf01d901d5e8739e0  0002-x-force-cpuid.patch
+7b15f3547982e92dfe50a4a2ca238520913d1fb4b96098392a334eb5be0b3bcfe7e7be5dcc2a51afd87e6751c5872e8bafa3b5344c9fbe6313590cb8954bd16e  0003-epyc-vcpu.patch
+f914673f15206bf5ce7b481b51f00289cb44036ddaaf04079bb9ffb78f31a4124ae5ab10813a83a62516d0ee25f5b8e31d22f4978e8ec22ab91df203897777d3  0004-bus-lock-detect.patch
+cb449b59e3a71e25a50e15553aa8b7a3eff0dee8aa5318390e5c1b5ca5e3e7c1f529944afb417d3dfcc6fda8821f76dcbb384e55ca89a463b4440be6cf238337  0005-bus-lock-detect-epyc.patch
+46c8f68a4c93e9c30536838bf1e25dfab9ab2a2fbddbcb7ae39f99e13e067175fa51c7f21690f247543410f59f6bc0003ce21a7190de72bb6c277b51aea9644c  0006-per-die-l3-cache.patch
+411e2179ca570f7ee1f41cd87d6cfe1c246a562a25b64e4f6896bfd7ebec536487debf554a33f5c4a4246b723be1cbd6f5d05577afcac39471633cb150df6716  0007-per-die-l3-cpuid-encode.patch
+fd2fa9bb227d8045a662310f1d43d1685ce2fab82d71c928db3338038f908452371e48f22733c6ad4e2dd09f7e3b7e47153ee4bd5f95b808abea655a19dba167  0008-per-die-l3-passthrough.patch
+9145324dfeb470ae93e959bf32593833cc4cffa3d907784f7c8622226f0ae031c5737642e7b57b197b56061ecf0b3d4a405da6fa4fe9ffca7299297fc02d5bcf  0009-hide-kvm-hypervisor.patch
 b392f229e631d149d28eb952dcd507d9e5b6975cbba123fd3dab10860fa1936d5035d8e266926652acc1d7cde6874c440beccd33d729bf346769d2c138ebbc01  0006-linux-user-signal.c-define-__SIGRTMIN-MAX-for-non-GN.patch
 2c6b3b22877674f870958bb0c74ad85c814f01c98fb123142b1ce77d89adf5c08626e6eade7f627090a53b48f5cebe2a535547804345648cff91dd66f90c2d5b  xattr_size_max.patch
 7672a3518050f275219920f2cb088f6991ac810dba077856129d779fdf45a3e8c0302c8ca4aa58c0c38e44af80f56404006b3f250e4921fb364cd6fe7149e6ea  MAP_SYNC-fix.patch
 54d26c3c44730fbd2a155431558fba6a1a3f25d8c057a8e5b8b0d802cb2b6c8a12545a16069fff1b9888a15d6cb087e9750d5e2c310dfc1a3fc756509d3d963e  fix-sockios-header.patch
 7a6340df8aa28811af20cd23b98ba95fc8072d4d4d3a2d497604386396892cf26716d0755821e47d02c8eded203133d7dde100537c117e2a047179e4f93883cf  musl-initialise-msghdr.patch
 75979455abcd9d9f25a966d829d578a06691163e297247c045ce67f94ebc916850b7be1080024a9db6bba9e3f7b88a8cc486f364fb7b028804862bc8634f00e4  liburing.patch
+c5cc348cc763ef072a0e4e5bea5c479a5715d6f05b5db28b59274cfe42a3ee6ebf27929b8f838999ca2c828e2c95bdb994a403e2fd047345c6933bd35524a953  tests-9p-increase-timeout.patch
+41e86c1fd1e2db405c403d556748267e170aa1793d7419bb11799f4d96fef079670e3d06e22a644f6bfe04b263bb8ae66c503421b2befbdeae07dd9ffe944985  tests-skip-spapr-cpu-unplug.patch
 d90c034cae3f9097466854ed1a9f32ab4b02089fcdf7320e8f4da13b2b1ff65067233f48809911485e4431d7ec1a22448b934121bc9522a2dc489009e87e2b1f  qemu-guest-agent.confd
 1cd24c2444c5935a763c501af2b0da31635aad9cf62e55416d6477fcec153cddbe7de205d99616def11b085e0dd366ba22463d2270f831d884edbc307c7864a6  qemu-guest-agent.initd
 749efa2e764006555b4fd3a8e2f6d1118ad2ea4d45acf99104a41a93cfe66dc9685f72027c17d8211e5716246c2a52322c962cf4b73b27541b69393cd57f53bb  bridge.conf

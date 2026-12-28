@@ -1,6 +1,6 @@
 # DKVM QEMU — AMD EPYC/Ryzen Patches
 
-Custom QEMU **11.0.5** build with DKVM patches applied on top of upstream.
+Custom QEMU **11.1.4** build with DKVM patches applied on top of upstream.
 The patchset adds AMD die-topology CPUID support, bus-lock detection,
 **per-die asymmetric L3 cache** reporting (for Ryzen 9950X3D-style VMs), and
 KVM-hypervisor hiding.

@@ -1,5 +1,5 @@
 # Dockerfile for building QEMU APK on Alpine
-FROM alpine:3.24
+FROM alpine:3.25.1
 
 # Install build dependencies
 RUN apk update && apk add --no-cache \

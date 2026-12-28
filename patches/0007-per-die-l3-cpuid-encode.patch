@@ -1,21 +1,8 @@
---- a/target/i386/cpu.c	2026-06-19 15:59:15.260501430 +0200
-Subject: [PATCH 0007/0007] per-die L3 CPUID encode for all L3 leaves
-
-Add per-die L3 cache selection at all CPUID encode sites that report
-L3 cache info. At each site, extract die_id from vCPU's APIC ID using
-x86_topo_ids_from_apicid(), select the per-die L3 CPUCacheInfo from
-env->l3_cache_per_die[die_id], and fall back to the model/host default
-if no per-die override exists for that die.
-
-Affected leaves:
-- CPUID[4] leaf 3 (Intel-style cache info)
-- CPUID[0x80000006].EDX (legacy AMD L3 cache info)
-- CPUID[0x8000001D] leaf 3 (AMD extended cache topology)
-
----
-
-+++ b/target/i386/cpu.c	2026-06-19 15:59:58.230062815 +0200
-@@ -8678,7 +8678,12 @@
+diff --git a/target/i386/cpu.c b/target/i386/cpu.c
+index 0583679..2efd65c 100644
+--- a/target/i386/cpu.c
++++ b/target/i386/cpu.c
+@@ -8830,7 +8830,12 @@ void cpu_x86_cpuid(CPUX86State *env, uint32_t index, uint32_t count,
                  break;
              case 3: /* L3 cache info */
                  if (cpu->enable_l3_cache) {
@@ -29,7 +16,7 @@ Affected leaves:
                                          eax, ebx, ecx, edx);
                      break;
                  }
-@@ -9106,10 +9111,16 @@
+@@ -9258,10 +9263,16 @@ void cpu_x86_cpuid(CPUX86State *env, uint32_t index, uint32_t count,
                 (X86_ENC_ASSOC(L2_ITLB_4K_ASSOC) << 12) |
                 (L2_ITLB_4K_ENTRIES);
  
@@ -50,7 +37,7 @@ Affected leaves:
          break;
      }
      case 0x80000007:
-@@ -9189,8 +9200,15 @@
+@@ -9341,8 +9352,15 @@ void cpu_x86_cpuid(CPUX86State *env, uint32_t index, uint32_t count,
                                         topo_info, eax, ebx, ecx, edx);
              break;
          case 3: /* L3 cache info */
@@ -68,5 +55,3 @@ Affected leaves:
              break;
          default: /* end of info */
              *eax = *ebx = *ecx = *edx = 0;
--- 
-2.43.0

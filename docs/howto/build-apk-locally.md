@@ -6,7 +6,7 @@ Build signed Alpine APK packages of DKVM QEMU from source on your local machine.
 
 ## Prerequisites
 
-- **Alpine Linux** — v3.24 (matches the Docker build environment)
+- **Alpine Linux** — v3.25.1 (matches the Docker build environment)
 - **`alpine-sdk`** meta-package — installs `abuild`, `gcc`, build toolchain
 - **`git`** — to clone the repository
 - **Root or sudo access** — needed for `adduser`, `apk`, and `abuild` setup

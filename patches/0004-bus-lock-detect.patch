@@ -1,20 +1,20 @@
 diff --git a/target/i386/cpu.h b/target/i386/cpu.h
-index f0f1bbe8d..ad782abaf 100644
+index 5ccfd09..f589a2b 100644
 --- a/target/i386/cpu.h
 +++ b/target/i386/cpu.h
-@@ -275,6 +275,7 @@ typedef enum X86Seg {
-                 | CR4_SMEP_MASK | CR4_SMAP_MASK | CR4_PKE_MASK | CR4_PKS_MASK \
-                 | CR4_LAM_SUP_MASK | CR4_FRED_MASK))
+@@ -295,6 +295,7 @@ typedef enum X86Seg {
+                 | CR4_SMEP_MASK | CR4_SMAP_MASK | CR4_PKE_MASK | CR4_CET_MASK \
+                 | CR4_PKS_MASK | CR4_LAM_SUP_MASK | CR4_FRED_MASK))
  
 +#define DR6_BLD         (1 << 11)
  #define DR6_BD          (1 << 13)
  #define DR6_BS          (1 << 14)
  #define DR6_BT          (1 << 15)
 diff --git a/target/i386/kvm/kvm.c b/target/i386/kvm/kvm.c
-index 7bb71b6ff..ab9711272 100644
+index 04abe0c..527a49a 100644
 --- a/target/i386/kvm/kvm.c
 +++ b/target/i386/kvm/kvm.c
-@@ -5867,14 +5867,14 @@ static int kvm_handle_debug(X86CPU *cpu,
+@@ -6311,14 +6311,14 @@ static int kvm_handle_debug(X86CPU *cpu,
      } else if (kvm_find_sw_breakpoint(cs, arch_info->pc)) {
          ret = EXCP_DEBUG;
      }
@@ -31,5 +31,3 @@ index 7bb71b6ff..ab9711272 100644
          env->has_error_code = 0;
      }
  
--- 
-2.43.0

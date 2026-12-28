@@ -94,7 +94,7 @@ apk add qemu qemu-system-x86_64
 This repository uses GitHub Actions to automatically build and publish packages:
 
 - **Triggers**: Push to main branch (when Dockerfile, APKBUILD, or patches change) or manual dispatch
-- **Build**: Packages are built in a Docker container with Alpine 3.24
+- **Build**: Packages are built in a Docker container with Alpine 3.25.1
 - **Sign**: Packages are signed using the private key stored in `SIGNING_PRIVATE_KEY` secret
 - **Publish**: The signed repository is published to GitHub Pages
 

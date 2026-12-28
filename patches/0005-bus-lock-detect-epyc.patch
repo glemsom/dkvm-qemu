@@ -1,14 +1,12 @@
 diff --git a/target/i386/cpu.c b/target/i386/cpu.c
-index 75bd7a601..263c9e337 100644
+index b54d526..cdb1de6 100644
 --- a/target/i386/cpu.c
 +++ b/target/i386/cpu.c
-@@ -6732,6 +6732,7 @@ static const X86CPUDefinition builtin_x86_defs[] = {
-                 .version = 2,
-                 .props = (PropValue[]) {
+@@ -7377,6 +7377,7 @@ static const X86CPUDefinition builtin_x86_defs[] = {
+                     { "model-id",
+                       "AMD EPYC-Turin-v2 Processor" },
                      { "x-force-cpuid-0x80000026", "on" },
 +                    { "bus-lock-detect", "on" },
                      { /* end of list */ }
-                 }
-             },
--- 
-2.43.0
+                 },
+                 .cache_info = &epyc_turin_cache_info

@@ -24,7 +24,7 @@ The dev build compiles QEMU inside a Docker container, applies all patches, and 
 
 This will:
 
-1. Build the `qemu-dev-builder` Docker image (Alpine 3.24 + build deps + QEMU 11.0.5 source)
+1. Build the `qemu-dev-builder` Docker image (Alpine 3.25.1 + build deps + QEMU 11.1.4 source)
 2. Apply all patches from `patches/`
 3. Compile `x86_64-softmmu` target with KVM
 4. Copy the binary to `build/out/qemu-system-x86_64`
@@ -124,11 +124,11 @@ cpuid -1 | grep -A 10 "L3"
 
 **Fix:**
 
-1. Verify the build scripts target QEMU 11.0.5:
+1. Verify the build scripts target QEMU 11.1.4:
 
    ```bash
    grep -n 'QEMU_VERSION\|pkgver=' Dockerfile.dev APKBUILD
-   # Expected: 11.0.5
+   # Expected: 11.1.4
    ```
 
 2. Confirm your checkout is up to date:
