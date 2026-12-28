@@ -21,6 +21,8 @@ PASS: l3-cache=off + per-die property produces error
 === Results: 10 passed, 0 failed ===
 ```
 
+There are 9 numbered test groups. Test 9 runs two boot assertions when KVM is available, so the final pass count is 10 with KVM and 8 with KVM tests skipped.
+
 If the binary is at a different path, pass it as argument:
 
 ```bash
@@ -33,25 +35,23 @@ Default path is `build/out/qemu-system-x86_64` (output of `./dev-build.sh`).
 
 ## What tests cover
 
-The suite has 10 numbered test cases across two modes (model and passthrough):
+The suite has 9 numbered test cases across two modes (model and passthrough):
 
 | # | Test | Mode | What it checks |
 |---|------|------|----------------|
 | 1 | QMP — `query-cpu-model-expansion` with per-die properties | model | EPYC-Turin with `l3-cache-size-die0` + `die1` succeeds via QMP |
-| 2 | `l3-cache=off` + per-die property | model | Error expected: per-die requires `l3-cache=on` |
+| 2 | `l3-cache=off` + per-die property (`run_pc`) | model | Error expected: per-die requires `l3-cache=on` |
 | 3 | No per-die properties (regression) | model | EPYC-Turin without per-die props still expands OK |
-| 4 | Per-die properties + multi-die SMP | model | `-cpu` plus `-smp 2,dies=2` works at QMP level |
-| 5 | VM boot (KVM required) | model | Placeholder for full VM boot test; passes if KVM available |
-| 6 | Passthrough + per-die properties | passthrough | `host-cache-info=on` + per-die property via QMP |
-| 7 | Passthrough + `l3-cache=off` + per-die property | passthrough | Error expected: same constraint as test 2 |
-| 8 | Passthrough + multi-die SMP | passthrough | `host-cache-info=on` with `-smp 4,dies=2` |
-| 9 | Passthrough without per-die properties (regression) | passthrough | Pure host passthrough still works |
-| 10a | Passthrough VM boot with per-die L3 | passthrough | `-cpu host,l3-cache-size-die1=...` boots (QMP probe) |
-| 10b | Passthrough VM boot without per-die L3 | passthrough | `-cpu host` boots clean (regression check) |
+| 4 | QMP — per-die properties with static expansion | model | Duplicate static-expansion check for per-die properties |
+| 5 | QMP — passthrough mode (`host` model) + per-die properties | passthrough | `host` + `l3-cache-size-die1` accepted via QMP expansion |
+| 6 | `l3-cache=off` + per-die property via `run_pc` | model | Error expected: same constraint as test 2 |
+| 7 | Per-die properties + host model multi-die QMP | passthrough | `host` + `die0`/`die1` properties accepted |
+| 8 | Host model without per-die properties (regression) | passthrough | Pure host model expansion still works |
+| 9 | Passthrough VM boot (KVM required) | passthrough | Boots with `-cpu host,l3-cache-size-die1=...` and without per-die props (two assertions) |
 
-Tests 1–4, 6–9 use QMP (`-machine none`) and do not need BIOS or KVM.
-Tests 4, 8 use `-machine pc` and need `bios-256k.bin`.
-Tests 5, 10 use `-machine pc` and need both BIOS and KVM.
+Tests 1, 3, 4, 5, 7, 8 use QMP (`-machine none`) and do not need BIOS or KVM.
+Tests 2, 6, 9 use `-machine pc` and need `bios-256k.bin`.
+Test 9 additionally needs KVM; without `/dev/kvm` it prints `SKIP (no KVM)`.
 
 ---
 
@@ -86,14 +86,7 @@ Or use `sed` to extract a numbered block:
 
 ### With modified flags
 
-Set `QEMU_BIN` inline for a one-off run using the helper functions from `dev-test.sh`:
-
-```bash
-# Source helpers, then call qmp_test or run_pc directly
-source dev-test.sh  # reuse helper functions
-qmp_test "{ 'execute': 'qmp_capabilities' }
-{ 'execute': 'quit' }"
-```
+Copy the desired helper function (`qmp_test` or `run_pc`) and variable setup from `dev-test.sh` into a scratch script, or extract the relevant test body. **Do not `source dev-test.sh` directly** — it executes the full suite and exits the shell when finished.
 
 ---
 
@@ -101,7 +94,7 @@ qmp_test "{ 'execute': 'qmp_capabilities' }
 
 ### `bios-256k.bin`
 
-Tests using `-machine pc` (tests 4, 8, and 10) need a BIOS file. The script auto-detects it from:
+Tests using `-machine pc` (tests 2, 6, and 9) need a BIOS file. The script auto-detects it from:
 
 - `/usr/local/share/qemu/bios-256k.bin`
 - `/usr/share/qemu/bios-256k.bin`
@@ -124,13 +117,13 @@ cp /usr/share/seabios/bios-256k.bin build/pc-bios/
 
 ### `/dev/kvm` availability
 
-Tests 5 and 10 need `/dev/kvm` (passthrough mode). The script checks:
+Test 9 needs `/dev/kvm` (passthrough VM boot). The script checks:
 
 ```bash
 [ -c /dev/kvm ] && [ -r /dev/kvm ] && CAN_KVM=true
 ```
 
-Without KVM these tests print `SKIP (no KVM)` — not a failure. The QMP-only tests (1–4, 6–9) always run.
+Without KVM test 9 prints `SKIP (no KVM)` — not a failure. The QMP-only tests (1, 3, 4, 5, 7, 8) always run.
 
 To enable KVM:
 
@@ -238,7 +231,7 @@ Good test candidates for the per-die L3 feature:
 - **CPUID enumeration** — verify that `CPUID[4]`, `0x80000006`, `0x8000001D` all report the overridden values
 - **Guest-visible verification** — boot a tiny initrd and run `cpuid`/`lscpu` inside
 
-See [prior art in the test script](../dev-test.sh) and refer to [ADR-0001](adr/0001-per-die-asymmetric-l3-cache.md) for design constraints.
+See [prior art in the test script](../../dev-test.sh) and refer to [ADR-0001](../adr/0001-per-die-asymmetric-l3-cache.md) for design constraints.
 
 ---
 
@@ -248,20 +241,20 @@ The test suite covers both modes. The distinction:
 
 | Mode | `-cpu` pattern | Property source | Tests |
 |------|----------------|-----------------|-------|
-| **Model** | `-cpu EPYC-Turin,...` | QEMU built-in model definition, overridden by per-die props | 1–5 |
-| **Passthrough** | `-cpu host,...` or `-cpu EPYC-Turin,host-cache-info=on,...` | Host CPU data from KVM, overridden by per-die props | 6–10 |
+| **Model** | `-cpu EPYC-Turin,...` | QEMU built-in model definition, overridden by per-die props | 1–4, 6 |
+| **Passthrough** | `-cpu host,...` or `-cpu EPYC-Turin,host-cache-info=on,...` | Host CPU data from KVM, overridden by per-die props | 5, 7–9 |
 
 To test only model mode:
 
 ```bash
-# Run tests 1–5 by commenting out tests 6+ in dev-test.sh
-# Or extract test 1–4 logic and run manually
+# Run tests 1–4 and 6 by commenting out the others in dev-test.sh
+# Or extract the relevant logic and run manually
 ```
 
-To test only passthrough mode (requires KVM):
+To test only passthrough mode (requires KVM for test 9):
 
 ```bash
-# Tests 6–10
+# Tests 5 and 7–9
 ```
 
 When adding a new feature or property, always write **two tests** — one for model mode via QMP and one for passthrough mode — to ensure both paths through `encode_cache_cpuid()` work correctly.

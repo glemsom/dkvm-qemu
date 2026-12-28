@@ -8,7 +8,7 @@ Documentation organized by the [Diátaxis](https://diataxis.fr/) framework.
 |----------|----------|----------|------|
 | **Tutorial** | [Getting Started](tutorial/getting-started.md) | Developers | First successful build & VM boot |
 | **Tutorial** | [Install via APK](tutorial/install-via-apk.md) | Alpine users | Install pre-built DKVM QEMU |
-| **How-to** | [QEMU Flags](howto/qemu-flags.md) | QEMU users | Build, CPU properties, per-die L3, validation |
+| **How-to** | [QEMU Flags](howto/qemu-flags.md) | QEMU users | Build, CPU properties, per-die L3, bus-lock, KVM hiding, validation |
 | **How-to** | [Simulate 9950X3D](howto/simulate-9950x3d.md) | QEMU users | Step-by-step 9950X3D VM configuration |
 | **How-to** | [Debug Per-Die L3](howto/debug-per-die-l3.md) | QEMU users | Troubleshoot asymmetric L3 configuration |
 | **How-to** | [libvirt Integration](howto/libvirt-integration.md) | QEMU users | Use per-die L3 cache with libvirt |
@@ -28,7 +28,7 @@ Documentation organized by the [Diátaxis](https://diataxis.fr/) framework.
 
 ## Quick Links
 
-- [README.md](../README.md) — Main project overview and quick reference
+- [README.md](../README.md) — Project overview, patch summary, and flag recipes
 - [QEMU Flags](howto/qemu-flags.md) — Build and `-cpu` flags usage
 - [Simulate 9950X3D](howto/simulate-9950x3d.md) — Step-by-step 9950X3D VM configuration
 - [Testing](howto/testing.md) — Run and write tests

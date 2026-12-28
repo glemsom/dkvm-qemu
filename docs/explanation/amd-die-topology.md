@@ -96,7 +96,7 @@ On a 9950X3D host (or a VM that wants to simulate one), this uniform reporting i
 
 A uniform offset — if you set the model's L3 to 32 MB, you lose the 96 MB die; if you set it to 96 MB, you over-report the 32 MB die.
 
-The DKVM QEMU patches add per-die L3 properties (`l3-cache-size-die0=32M,l3-cache-size-die1=96M`) so that each vCPU reports the cache size of its actual die.
+The DKVM QEMU patches add per-die L3 properties (`l3-cache-size-die0=33554432,l3-cache-size-die1=100663296`, in bytes) so that each vCPU reports the cache size of its actual die.
 
 ## What the guest OS does with this info
 
@@ -159,7 +159,7 @@ In unmodified QEMU, all vCPUs see the same L3 cache info from `0x8000001D`. DKVM
 ```mermaid
 graph TD
     subgraph "QEMU CLI"
-        A["-cpu EPYC-Turin,l3-cache-size-die0=32M,l3-cache-size-die1=96M"]
+        A["-cpu EPYC-Turin,l3-cache-size-die0=33554432,l3-cache-size-die1=100663296"]
         B["-smp 16,dies=2,cores=8,threads=1"]
     end
 

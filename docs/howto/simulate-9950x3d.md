@@ -171,7 +171,7 @@ In this mode:
 - Die 0 reads L3 info from real hardware (passthrough)
 - Die 1 reports 96 MB L3 with hardcoded Zen 5 defaults
 
-Use this on a real 9950X3D host to make the VM match the host's topology exactly.
+This is useful on a Zen 5 host that does not itself have asymmetric L3, so the VM still simulates a 9950X3D. On a real 9950X3D host, plain `-cpu host` should already pass through the host's asymmetric cache topology; only add the override if you specifically need to force the values.
 
 ---
 

@@ -3,7 +3,7 @@
 This tutorial walks through installing a pre-built DKVM QEMU package on Alpine Linux using the APK repository. By the end, you will have a working `qemu-system-x86_64` binary with per-die asymmetric L3 cache support and verify it boots a VM.
 
 **Time required:** ~2 minutes  
-**Prerequisites:** Alpine Linux (v3.23 or v3.24), internet connection, `root` or `sudo` access
+**Prerequisites:** Alpine Linux (v3.24 tested), internet connection, `root` or `sudo` access
 
 ---
 
@@ -27,7 +27,7 @@ curl -o /etc/apk/keys/signkey.rsa.pub https://glemsom.github.io/dkvm-qemu/x86_64
 cat /etc/apk/keys/signkey.rsa.pub
 ```
 
-Expected output: a PEM-formatted RSA public key (starts with `ssh-rsa AAAAB3...`).
+Expected output: a PEM-formatted RSA public key (starts with `-----BEGIN PUBLIC KEY-----`).
 
 ### Troubleshooting
 
@@ -98,7 +98,10 @@ Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
 Now confirm per-die L3 properties are available:
 
 ```bash
-qemu-system-x86_64 -cpu EPYC-Turin,l3-cache-size-die0=33554432,l3-cache-size-die1=100663296 -S -display none &
+qemu-system-x86_64 -machine none \
+  -cpu EPYC-Turin,l3-cache-size-die0=33554432,l3-cache-size-die1=100663296 \
+  -smp 2,dies=2,cores=1,threads=1 \
+  -S -display none &
 QEMU_PID=$!; sleep 1; kill $QEMU_PID 2>/dev/null
 ```
 
@@ -108,7 +111,7 @@ No error output means the properties are recognized. If you see `Property 'l3-ca
 
 | Symptom | Likely cause | Fix |
 |---------|-------------|-----|
-| `ERROR: unable to select packages: ...` | Version conflict with other repos | Check Alpine version: `cat /etc/alpine-release`. DKVM repo requires v3.23+ |
+| `ERROR: unable to select packages: ...` | Version conflict with other repos | Check Alpine version: `cat /etc/alpine-release`. DKVM packages target Alpine v3.24 |
 | `WARNING: Integrity check: ...` | Wrong or missing signing key | Re-do Step 1 |
 | `qemu-system-x86_64: command not found` | Package not installed | `apk list --installed | grep qemu` to verify |
 | Property `l3-cache-size-die0` not found | Wrong CPU model or unpatched binary | `qemu-system-x86_64 -cpu help` — use `EPYC-Turin` or `EPYC-Genoa` |
@@ -181,11 +184,11 @@ Note: `lscpu -C` may show a single L3 size if the guest kernel does not expose p
 cpuid -1 | grep -A 10 "L3"
 ```
 
-This shows the raw CPUID leaves — you will see different `l3-cache-size-die0` and `l3-cache-size-die1` values encoded in the topology leaves.
+This shows the raw CPUID leaves — vCPUs on different dies report different L3 sizes in cache leaves `0x8000001D` (leaf 3), `0x80000006` (EDX), and leaf `4`.
 
 ### Why this works
 
-The per-die patches encode the L3 cache size into CPUID leaf 0x80000026 (extended topology enumeration) and override the cache topology so that each die reports its own L3 size. The host kernel and QEMU expose these values to the guest.
+CPUID leaf `0x80000026` reports *die topology*, allowing the guest to map each vCPU to its die. Patches 0006–0008 then select a per-die L3 cache description at the L3 CPUID encode sites so each vCPU reports the cache geometry configured for its die. The host kernel and QEMU expose these values to the guest.
 
 ## What's next?
 

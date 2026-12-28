@@ -128,7 +128,7 @@ pointers (see `target/i386/cpu.h`). Dies without properties remain NULL.
 For realize-time allocation, clone, and override details, see
 "Data Flow: Realize Time" in [Architecture](architecture.md).
 
-c2d|---
+---
 
 ## Passthrough Mode (`host-cache-info=on`)
 

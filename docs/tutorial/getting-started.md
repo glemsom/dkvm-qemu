@@ -60,16 +60,13 @@ PASS: Model expansion with per-die props succeeds
 === Results: 10 passed, 0 failed ===
 ```
 
+There are 9 numbered test groups; test 9 runs two boot assertions when KVM is available. Without KVM, that test prints `SKIP (no KVM)` and the final pass count is lower.
+
 ## Step 4: Boot a VM with asymmetric L3
 
 Create a VM with 2 dies where die0 has 32 MB L3 and die1 has 96 MB L3 (simulating a 9950X3D-like configuration):
 
-```bash
-# Quick smoke test (no disk image needed)
-./dev-test.sh build/out/qemu-system-x86_64
-```
-
-For a real VM boot, you need a disk image and appropriate flags:
+The test suite already runs QMP and boot smoke tests without a disk image. For a real VM boot, you need a disk image and appropriate flags:
 
 ```bash
 /path/to/dkvm-qemu/build/out/qemu-system-x86_64 \
@@ -106,7 +103,7 @@ cpuid -1 | grep -A 10 "L3"
 - [Simulate 9950X3D](../howto/simulate-9950x3d.md) — step-by-step 9950X3D VM configuration
 - [Domain Glossary](../reference/glossary.md) — domain terminology
 - [Architecture Decision Record](../adr/0001-per-die-asymmetric-l3-cache.md) — why things are designed this way
-- [Contributing](../CONTRIBUTING.md) — how to submit patches
+- [Contributing](../../CONTRIBUTING.md) — how to submit patches
 
 ## Troubleshooting
 
@@ -127,17 +124,18 @@ cpuid -1 | grep -A 10 "L3"
 
 **Fix:**
 
-1. Verify the patches target QEMU 11.0.5:
+1. Verify the build scripts target QEMU 11.0.5:
 
    ```bash
-   head -20 patches/series
+   grep -n 'QEMU_VERSION\|pkgver=' Dockerfile.dev APKBUILD
+   # Expected: 11.0.5
    ```
 
-2. Confirm your local clone matches the upstream tag:
+2. Confirm your checkout is up to date:
 
    ```bash
-   git describe --tags
-   # Expected: something based on qemu-11.0.5
+   git log -1 --oneline
+   git remote -v
    ```
 
 3. Regenerate the Docker build image so it fetches a fresh QEMU source:

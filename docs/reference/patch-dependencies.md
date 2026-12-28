@@ -8,7 +8,7 @@ Reference quadrant — describes dependencies, ordering rationale, and interacti
 flowchart TD
     P1["0001: CPUID 0x80000026<br/>Foundational die-topology leaf"]
     P2["0002: x-force-cpuid property<br/>Force leaf + Zen4+ auto-detect"]
-    P3["0003: EPYC-Turin v3<br/>Default x-force-cpuid=on"]
+    P3["0003: EPYC-Genoa v3 + EPYC-Turin v2<br/>Default x-force-cpuid=on"]
     P4["0004: bus-lock-detect flag<br/>DR6_BLD + KVM handling"]
     P5["0005: EPYC-Turin v2 bus-lock<br/>Enable bus-lock-detect"]
     P6["0006: per-die L3 foundation<br/>Properties, storage, realize"]
@@ -115,7 +115,7 @@ Patches are sorted for **correct build semantics** and **minimum conflict risk**
 |---|---------|-------------|----------------------|--------------|
 | 0001 | `cpu.c`, `kvm/kvm.c` | none (foundational) | Yes | All later patches depend on this. Introduces `encode_topo_cpuid80000026()` and KVM passthrough loop. |
 | 0002 | `cpu.c`, `cpu.h` | 0001 | Yes | Adds property + auto-detect in `x86_cpu_expand_features()`. Adds `x86_is_amd_zen4_or_above()` inline. |
-| 0003 | `cpu.c` | 0002 | No | Adds EPYC-Turin v2/v3 version entries in `builtin_x86_defs[]`. Baseline for 0005. |
+| 0003 | `cpu.c` | 0002 | No | Adds EPYC-Genoa v3 and EPYC-Turin v2 version entries in `builtin_x86_defs[]`. Baseline for 0005. |
 | 0004 | `cpu.h`, `kvm/kvm.c` | none | Yes | Defines `DR6_BLD`, modifies `kvm_handle_debug()`. No relation to cache/topology patches. |
 | 0005 | `cpu.c` | 0003 (build), 0004 (runtime) | No | Adds `"bus-lock-detect", "on"` to EPYC-Turin v2 props. Tiny change. |
 | 0006 | `cpu.h`, `cpu.c` | 0001 | No | Adds `l3_cache_per_die[]`, properties, realize init, finalize. Largest patch. Adds `instance_finalize` to `X86CPU`. |

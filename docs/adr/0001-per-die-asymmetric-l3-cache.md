@@ -10,7 +10,7 @@ Accepted
 
 - **CPU properties** (`l3-cache-size-die<N>`) vs machine-level config (`-smp-cache` extension): CPU properties win for simplicity and because the feature is CPU-model-specific, not machine-level.
 
-- **Separate array on CPUX86State** vs extending `CPUCaches` struct: Separate array minimizes blast radius — only the CPUID encode call sites (4 locations) need awareness, and existing cache paths are untouched.
+- **Separate array on CPUX86State** vs extending `CPUCaches` struct: Separate array minimizes blast radius — only the 3 CPUID L3 encode sites need awareness, and existing cache paths are untouched.
 
 - **Clone model L3 + override** vs full geometry specification: Clone+override avoids CLI verbosity for the common case (same µarch, different capacity). Optional `l3-cache-assoc-die<N>` covers the 3D V-Cache associativity case.
 
@@ -23,7 +23,7 @@ Accepted
 
 ## Consequences
 
-- CLI must match `-smp dies=N` to have meaningful effect (no topology validation though).
+- CLI must match `-smp dies=N` to have meaningful effect; die indices that exceed the topology die count are warned about and ignored.
 - Host passthrough mode (`-cpu host`) works but uses hardcoded Zen5 defaults instead of host CPUID for overridden dies — correct for 9950X3D, may need updating for future hardware.
 - libvirt integration will require schema extension for per-die cache properties.
 - Migration not affected — properties are preserved through QEMU's standard property mechanism.

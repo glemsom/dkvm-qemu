@@ -6,7 +6,7 @@ Build signed Alpine APK packages of DKVM QEMU from source on your local machine.
 
 ## Prerequisites
 
-- **Alpine Linux** — tested on v3.20+ (also works on v3.19)
+- **Alpine Linux** — v3.24 (matches the Docker build environment)
 - **`alpine-sdk`** meta-package — installs `abuild`, `gcc`, build toolchain
 - **`git`** — to clone the repository
 - **Root or sudo access** — needed for `adduser`, `apk`, and `abuild` setup
@@ -39,7 +39,7 @@ abuild-keygen -a
 The key is stored at `~/.abuild/` (both private and public `.pub`).  
 The public key also gets copied to `/etc/apk/keys/` automatically.
 
-> **Note:** Do not commit private keys. The repository includes [`generate-key.sh`](../generate-key.sh) for test key generation in CI.
+> **Note:** Do not commit private keys. The repository includes [`generate-key.sh`](../../generate-key.sh) for test key generation in CI.
 
 ---
 
@@ -77,7 +77,7 @@ The `-r` flag installs missing build dependencies (via `apk`) before building.
 
 The build process:
 1. Downloads the QEMU source tarball
-2. Applies all DKVM patches (CPUID, bus-lock-detect, per-die L3 cache, etc.)
+2. Applies all DKVM patches (CPUID topology, bus-lock detection, per-die L3 cache, KVM hiding, etc.)
 3. Compiles QEMU (static user-mode + dynamic system binaries)
 4. Produces `.apk` packages in `~/packages/`
 

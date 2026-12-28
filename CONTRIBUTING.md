@@ -21,7 +21,7 @@ cd /path/to/qemu-11.0.5
 # ... edit files ...
 
 # 2. Generate patch from the qemu root
-git diff --no-color > ../dkvm-qemu/patches/0009-my-feature.patch
+git diff --no-color > ../dkvm-qemu/patches/0010-my-feature.patch
 
 # 3. Verify the patch applies cleanly
 ../dkvm-qemu/dev-build.sh
@@ -65,8 +65,9 @@ When adding a new feature:
 When adding or changing features, update:
 
 - `docs/reference/patches.md` — patch table (add new patch rows)
+- `docs/reference/patch-dependencies.md` — dependency and ordering notes
 - `docs/howto/qemu-flags.md` — usage examples and flags
-- `README.md` — top-level description and quick reference
+- `README.md` — top-level patch summary and flag recipes
 - `docs/reference/glossary.md` — domain terms
 - `docs/adr/` — new ADR if the change has architectural significance
 - This is a small project — keep docs concise but complete

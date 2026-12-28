@@ -131,7 +131,7 @@ See *Die Topology Leaf (CPUID[0x80000026])*.
 
 ## Family/Model
 
-AMD CPU identification scheme. Family 0x19 (25) = Zen 4/5. Zen 4 models: 0x10-0x1f, 0x60-0x6f. Used by `x-force-cpuid-0x80000026` auto-detect to enable die topology on Zen4+.
+AMD CPU identification scheme. Used by `x-force-cpuid-0x80000026` auto-detect to enable die topology on Zen4+: family `> 0x19`, or family `0x19` with models `0x10-0x1f` / `0x60-0xaf`.
 
 ---
 
@@ -281,4 +281,4 @@ Boolean CPU property that forces CPUID[0x80000026] die topology leaf to be expos
 
 ## Zen 4 / Zen 5
 
-AMD CPU microarchitectures. Zen 4 introduced the die topology leaf (0x80000026). Zen 5 powers the Ryzen 9950X3D. The auto-detect in patch 0002 enables die topology for family 0x19, Zen 4+ models.
+AMD CPU microarchitectures. Zen 4 introduced the die topology leaf (0x80000026). Zen 5 powers the Ryzen 9950X3D. The auto-detect in patch 0002 enables die topology for Zen 4+ models: family `> 0x19`, or family 0x19 with model 0x10-0x1f / 0x60-0xaf.

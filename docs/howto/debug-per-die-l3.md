@@ -82,15 +82,14 @@ Inside the guest, after boot:
 cpuid -1 | grep -A 10 "L3"
 ```
 
-Sample output for a 2-die VM with die0=32MB, die1=96MB:
+For a 2-die VM with die0=32MB and die1=96MB, `cpuid` run on a vCPU from die 0 should show a 32MB L3 size, while the same command on a die 1 vCPU should show 96MB. Check the AMD extended cache leaf explicitly with:
 
-```
-   L3 cache info (0x80000006):
-      L3 cache         : 32MB (for die 0 vCPUs)
-      L3 cache         : 96MB (for die 1 vCPUs)
+```bash
+cpuid -1 -l 0x8000001d
+cpuid -1 -l 0x8000001d -s 3
 ```
 
-If **all** vCPUs show the same value, the per-die override isn't being selected — see [common issue: -smp dies=](#all-cpus-show-32mb-even-though-i-set-l3-cache-size-die196m).
+If **all** vCPUs show the same value, the per-die override isn't being selected — see [common issue: -smp dies=](#all-cpus-show-32mb-or-uniform-size-despite-setting-l3-cache-size-die196m).
 
 ### lscpu — per-CPU topology and cache
 
@@ -135,7 +134,7 @@ cat /sys/devices/system/cpu/cpu0/cache/index3/level
 
 | Symptom | Root cause | Fix |
 |---------|------------|-----|
-| All CPUs show 32MB (or uniform size) despite setting `l3-cache-size-die1=96M` | `-smp dies=2` not set, so topology has only 1 die. Per-die overrides for die 1+ are ignored with a warning. | Add `dies=2` (or matching count) to `-smp`. Example: `-smp 8,dies=2,cores=4,threads=1` |
+| All CPUs show 32MB (or uniform size) despite setting `l3-cache-size-die1=100663296` | `-smp dies=2` not set, so topology has only 1 die. Per-die overrides for die 1+ are ignored with a warning. | Add `dies=2` (or matching count) to `-smp`. Example: `-smp 8,dies=2,cores=4,threads=1` |
 | QEMU error: `Property 'l3-cache-size-die0' not found` | CPU model doesn't have the per-die properties. Only patched QEMU supports them. | Use custom dkvm-qemu build. Verify with `strings qemu-system-x86_64 \| grep l3-cache-size-die`. |
 | QEMU error: `per-die L3 cache properties require l3-cache=on` | Set `l3-cache-size-die<N>` while `l3-cache=off` on the CPU model. | Remove `l3-cache=off`, or set `l3-cache=on`. Only some models allow `l3-cache=off` (e.g., EPYC-Turin has it on by default). |
 | Warning: `l3-cache-size-die3: die index >= topology die count (2), ignoring` | Die index (3) exceeds dies in topology (2). Property is silently ignored. | Reduce die index or increase `-smp dies=N`. |
@@ -218,7 +217,7 @@ build/out/qemu-system-x86_64 \
 # Download Alpine ISO
 wget https://dl-cdn.alpinelinux.org/alpine/latest-stable/main/x86_64/alpine-virt-*.iso
 
-boot/out/qemu-system-x86_64 \
+build/out/qemu-system-x86_64 \
   -cpu EPYC-Turin,l3-cache-size-die0=33554432,l3-cache-size-die1=100663296 \
   -smp 2,dies=2,cores=1,threads=1 \
   -machine pc -m 1G \

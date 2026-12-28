@@ -4,7 +4,7 @@ This repository automatically builds custom Alpine Linux packages for QEMU with 
 
 ## Overview
 
-- **Purpose**: Custom QEMU builds with enhanced CPUID support, EPYC vCPU optimizations, and bus lock detection patches
+- **Purpose**: Custom QEMU builds with AMD die-topology CPUID, bus-lock detection, per-die asymmetric L3 cache, and KVM-hiding patches
 - **Build System**: Automated via GitHub Actions
 - **Signing**: Packages are signed with a private key stored in GitHub Secrets
 
@@ -20,6 +20,10 @@ graph TD
     patches --> p3["0003-epyc-vcpu.patch"]
     patches --> p4["0004-bus-lock-detect.patch"]
     patches --> p5["0005-bus-lock-detect-epyc.patch"]
+    patches --> p6["0006-per-die-l3-cache.patch"]
+    patches --> p7["0007-per-die-l3-cpuid-encode.patch"]
+    patches --> p8["0008-per-die-l3-passthrough.patch"]
+    patches --> p9["0009-hide-kvm-hypervisor.patch"]
     patches --> p_etc["..."]
     Root --> keys["keys/"]
     keys --> signkey["signkey.rsa.pub"]
@@ -36,10 +40,11 @@ graph TD
 
 ### Custom Patches
 
-- **Extended CPU Topology (Fn80000026)**: CPUID support for extended CPU topology enumeration
-- **EPYC vCPU Optimizations**: AMD EPYC-specific virtualization improvements
-- **Bus Lock Detection**: Enhanced bus lock detection for virtualization security
-- **Musl/liburing Compatibility**: Fixes for Alpine's musl libc and modern liburing
+- **Extended CPU Topology (Fn80000026)**: CPUID support for extended CPU topology enumeration, with `x-force-cpuid-0x80000026` and EPYC-Genoa v3 / EPYC-Turin v2 defaults
+- **Bus Lock Detection**: `DR6_BLD` KVM handling and `bus-lock-detect=on` on EPYC-Turin v2
+- **Per-Die Asymmetric L3 Cache**: `l3-cache-size-die<N>` / `l3-cache-assoc-die<N>` properties for model and host-passthrough modes
+- **KVM Hypervisor Hiding**: `-kvm` / `kvm=off` clears the hypervisor bit, RDRAND bit, and Hyper-V CPUID/MSR exposure
+- **Musl/liburing Compatibility**: Fixes for Alpine's musl libc and modern liburing (separate from the DKVM feature patches in `patches/`)
 
 ### Build Configuration
 
@@ -89,7 +94,7 @@ apk add qemu qemu-system-x86_64
 This repository uses GitHub Actions to automatically build and publish packages:
 
 - **Triggers**: Push to main branch (when Dockerfile, APKBUILD, or patches change) or manual dispatch
-- **Build**: Packages are built in a Docker container with Alpine 3.23
+- **Build**: Packages are built in a Docker container with Alpine 3.24
 - **Sign**: Packages are signed using the private key stored in `SIGNING_PRIVATE_KEY` secret
 - **Publish**: The signed repository is published to GitHub Pages
 

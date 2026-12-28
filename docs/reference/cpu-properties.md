@@ -12,7 +12,9 @@ Three custom CPU properties augment standard QEMU `-cpu` configuration:
 | `l3-cache-size-die<N>` | Override L3 cache size for die N (bytes) | 0006 |
 | `l3-cache-assoc-die<N>` | Override L3 cache associativity for die N | 0006 |
 
-`x-force-cpuid-0x80000026` is foundational — without it, `die_id` extraction from APIC ID fails, making per-die L3 properties ineffective.
+`x-force-cpuid-0x80000026` is auto-enabled on Zen4+ AMD CPUs (family `> 0x19`, or family `0x19` with models `0x10-0x1f` / `0x60-0xaf`). It only needs to be set explicitly on older AMD models (or if it was disabled). Per-die L3 properties also require `-smp dies=N` so that the vCPU APIC IDs map to the expected dies.
+
+Patches 0004/0005 also expose the standard QEMU `bus-lock-detect` CPU feature with proper KVM handling; patch 0009 hooks into the standard `kvm=off` (`-kvm`) property.
 
 ## Property Table
 
@@ -21,16 +23,16 @@ Three custom CPU properties augment standard QEMU `-cpu` configuration:
 | Field | Value |
 |-------|-------|
 | **Type** | boolean (on/off) |
-| **Default** | `off` (auto-enables for Zen4+ family 0x19, model 0x10-0x1f / 0x60-0xaf) |
+| **Default** | `off` (auto-enables for Zen4+: family `> 0x19`, or family 0x19 with model 0x10-0x1f / 0x60-0xaf) |
 | **Applies to** | All AMD CPU models |
 | **Patch** | `0002-x-force-cpuid.patch` |
-| **Description** | When `on`, injects CPUID[0x80000026] extended topology leaf exposing die/module topology to the guest OS. Required for per-die L3 cache properties to work. Auto-detects Zen4 and above CPUs and enables automatically. |
+| **Description** | When `on`, exposes CPUID[0x80000026] extended topology leaf so the guest OS can discover die/module topology. Auto-enabled on Zen4+ AMD CPUs; set explicitly on older AMD models. Required for per-die L3 properties to map vCPUs to dies correctly. |
 
 ### `l3-cache-size-die<N>`
 
 | Field | Value |
 |-------|-------|
-| **Type** | size (bytes; QEMU suffixes like M, MiB, G accepted) |
+| **Type** | integer (bytes; use numeric values such as `33554432`, not `32M`) |
 | **Default** | Model's uniform L3 size (no override) |
 | **Applies to** | EPYC-Turin, `host`, all models with L3 cache |
 | **Patch** | `0006-per-die-l3-cache.patch` |

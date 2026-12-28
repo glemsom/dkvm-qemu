@@ -51,7 +51,7 @@ Rather than requiring the user to specify full cache geometry for each die (line
 3. Override `associativity` from `l3-cache-assoc-die<N>` (if set)
 4. Recalculate `sets = size / (line_size * associativity * partitions)`
 
-This keeps CLI commands concise: `l3-cache-size-die1=96M` instead of spelling out all geometry parameters.
+This keeps CLI commands concise: `l3-cache-size-die1=100663296` (96 MB in bytes) instead of spelling out all geometry parameters.
 
 ### Passthrough Mode Uses Hardcoded Zen 5 Defaults
 
@@ -122,7 +122,7 @@ All three encode sites use the same `l3_cache_per_die[die_id] ?:
 caches->l3_cache` selection pattern, implemented in patches 0007
 (model mode) and 0008 (passthrough mode).
 
-c2d|---
+---
 
 ## Memory Management
 
@@ -130,7 +130,7 @@ Per-die `CPUCacheInfo` structs are heap-allocated during realize and must be fre
 
 - **Allocation**: `g_malloc()` + `memcpy()`, done in `x86_cpu_realizefn()` (patch 0006)
 - **Deallocation**: `g_free()` in `x86_cpu_finalizefn()` (patch 0006), wired into QEMU's `instance_finalize` callback
-- **Leak risk**: If realizefn fails mid-initialization after some allocations succeed, already-allocated structs must be freed. The current implementation frees on the error path by jumping to a cleanup label.
+- **Error paths**: Validation and topology checks run before allocation; `g_malloc()` aborts on allocation failure, so there is no partial-allocation path in the current implementation.
 
 ---
 
