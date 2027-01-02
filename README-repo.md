@@ -17,9 +17,7 @@ graph TD
     Root --> patches["patches/"]
     patches --> p1["0001-CPUID.patch"]
     patches --> p2["0002-x-force-cpuid.patch"]
-    patches --> p3["0003-epyc-vcpu.patch"]
     patches --> p4["0004-bus-lock-detect.patch"]
-    patches --> p5["0005-bus-lock-detect-epyc.patch"]
     patches --> p6["0006-per-die-l3-cache.patch"]
     patches --> p7["0007-per-die-l3-cpuid-encode.patch"]
     patches --> p8["0008-per-die-l3-passthrough.patch"]
@@ -40,8 +38,8 @@ graph TD
 
 ### Custom Patches
 
-- **Extended CPU Topology (Fn80000026)**: CPUID support for extended CPU topology enumeration, with `x-force-cpuid-0x80000026` and EPYC-Genoa v3 / EPYC-Turin v2 defaults
-- **Bus Lock Detection**: `DR6_BLD` KVM handling and `bus-lock-detect=on` on EPYC-Turin v2
+- **Extended CPU Topology (Fn80000026)**: CPUID support for extended CPU topology enumeration, with `x-force-cpuid-0x80000026` and Zen4+ auto-detect
+- **Bus Lock Detection**: `DR6_BLD` KVM handling for the standard `bus-lock-detect` CPU feature
 - **Per-Die Asymmetric L3 Cache**: `l3-cache-size-die<N>` / `l3-cache-assoc-die<N>` properties for model and host-passthrough modes
 - **KVM Hypervisor Hiding**: `-kvm` / `kvm=off` clears the hypervisor bit, RDRAND bit, and Hyper-V CPUID/MSR exposure
 - **Musl/liburing Compatibility**: Fixes for Alpine's musl libc and modern liburing (separate from the DKVM feature patches in `patches/`)

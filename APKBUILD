@@ -257,9 +257,7 @@ fi
 source="https://download.qemu.org/qemu-$pkgver.tar.xz
 	patches/0001-CPUID.patch
 	patches/0002-x-force-cpuid.patch
-	patches/0003-epyc-vcpu.patch
 	patches/0004-bus-lock-detect.patch
-	patches/0005-bus-lock-detect-epyc.patch
 	patches/0006-per-die-l3-cache.patch
 	patches/0007-per-die-l3-cpuid-encode.patch
 	patches/0008-per-die-l3-passthrough.patch
@@ -727,9 +725,7 @@ sha512sums="
 40102a009a539f9e7836d7aa9d26a2b31bd796531fd684fc9d8a88aee1cfe3f4ed50e43c4e9fa5968465e3762fbc3e7e946120b4471c32a5941fdd224368cc6b  qemu-11.1.4.tar.xz
 34a9f999caf73819786086ab15f761634015a06a393975b6c289bfadf979212e1a337b42cd2a1c80eb5a948af8d177048b253e985d919cd1db5e9ce29b65bd22  0001-CPUID.patch
 40d019ad8e48efc707f0847dbc9f0f14a6455db6de94fe9004b2241a7e5e1ade1f34de5a81ec793c61b5a22a77769225af13fd9caf21e8aaf01d901d5e8739e0  0002-x-force-cpuid.patch
-7b15f3547982e92dfe50a4a2ca238520913d1fb4b96098392a334eb5be0b3bcfe7e7be5dcc2a51afd87e6751c5872e8bafa3b5344c9fbe6313590cb8954bd16e  0003-epyc-vcpu.patch
 f914673f15206bf5ce7b481b51f00289cb44036ddaaf04079bb9ffb78f31a4124ae5ab10813a83a62516d0ee25f5b8e31d22f4978e8ec22ab91df203897777d3  0004-bus-lock-detect.patch
-cb449b59e3a71e25a50e15553aa8b7a3eff0dee8aa5318390e5c1b5ca5e3e7c1f529944afb417d3dfcc6fda8821f76dcbb384e55ca89a463b4440be6cf238337  0005-bus-lock-detect-epyc.patch
 6f46885c190680b1231f5fcd02f1559568aa8154529b291427707fde90943c8385b7e05de79ec6dcd9d8acda8d40336fd0ef0f5ed856e208804a9356d6267cd5  0006-per-die-l3-cache.patch
 411e2179ca570f7ee1f41cd87d6cfe1c246a562a25b64e4f6896bfd7ebec536487debf554a33f5c4a4246b723be1cbd6f5d05577afcac39471633cb150df6716  0007-per-die-l3-cpuid-encode.patch
 fd2fa9bb227d8045a662310f1d43d1685ce2fab82d71c928db3338038f908452371e48f22733c6ad4e2dd09f7e3b7e47153ee4bd5f95b808abea655a19dba167  0008-per-die-l3-passthrough.patch

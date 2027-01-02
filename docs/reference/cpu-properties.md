@@ -14,7 +14,7 @@ Three custom CPU properties augment standard QEMU `-cpu` configuration:
 
 `x-force-cpuid-0x80000026` is auto-enabled on Zen4+ AMD CPUs (family `> 0x19`, or family `0x19` with models `0x10-0x1f` / `0x60-0xaf`). It only needs to be set explicitly on older AMD models (or if it was disabled). Per-die L3 properties also require `-smp dies=N` so that the vCPU APIC IDs map to the expected dies.
 
-Patches 0004/0005 also expose the standard QEMU `bus-lock-detect` CPU feature with proper KVM handling; patch 0009 hooks into the standard `kvm=off` (`-kvm`) property.
+Patch 0004 also provides proper KVM handling for the standard QEMU `bus-lock-detect` CPU feature; patch 0009 hooks into the standard `kvm=off` (`-kvm`) property.
 
 ## Property Table
 

@@ -20,9 +20,7 @@ not DKVM feature patches.
 |-------|-----------------|--------------------|
 | [`0001-CPUID.patch`](patches/0001-CPUID.patch) | Implements CPUID leaf `0x80000026` (AMD extended topology) and KVM passthrough | Guest can discover AMD die/module topology |
 | [`0002-x-force-cpuid.patch`](patches/0002-x-force-cpuid.patch) | Adds `x-force-cpuid-0x80000026` CPU property + Zen4+ auto-detect | Forces the topology leaf on AMD models; enabled automatically on Zen4+ |
-| [`0003-epyc-vcpu.patch`](patches/0003-epyc-vcpu.patch) | Adds **EPYC-Genoa v3** and **EPYC-Turin v2** model versions | Latest models default `x-force-cpuid-0x80000026=on` |
 | [`0004-bus-lock-detect.patch`](patches/0004-bus-lock-detect.patch) | Adds `DR6_BLD` handling in KVM | Bus-lock debug exceptions are forwarded correctly |
-| [`0005-bus-lock-detect-epyc.patch`](patches/0005-bus-lock-detect-epyc.patch) | Enables `bus-lock-detect=on` on **EPYC-Turin v2** | Latest EPYC-Turin advertises bus-lock detection |
 | [`0006-per-die-l3-cache.patch`](patches/0006-per-die-l3-cache.patch) | Adds `l3-cache-size-die<N>` / `l3-cache-assoc-die<N>` properties, storage, validation | Per-die L3 cache configuration (N = 0..7) |
 | [`0007-per-die-l3-cpuid-encode.patch`](patches/0007-per-die-l3-cpuid-encode.patch) | Per-die selection in all 3 L3 CPUID encode sites | Each vCPU reports its own die's L3 geometry |
 | [`0008-per-die-l3-passthrough.patch`](patches/0008-per-die-l3-passthrough.patch) | Per-die overrides in host passthrough mode | `-cpu host,l3-cache-size-die1=...` works |
@@ -48,9 +46,6 @@ qemu-system-x86_64 \
   -smp 16,dies=2,cores=8,threads=1
 ```
 
-- `EPYC-Turin` (latest version, v2) already enables
-  `x-force-cpuid-0x80000026` and `bus-lock-detect`; use
-  `EPYC-Turin-v1` if you need the older defaults.
 - `-smp dies=N` must match the die indices you configure.
 - Dies without a per-die property use the CPU model's default L3.
 - `l3-cache=off` together with any per-die property is an error.
@@ -82,8 +77,9 @@ Set it explicitly for older AMD models:
 
 ### Bus-lock detection
 
-`EPYC-Turin` v2 enables `bus-lock-detect=on` by default. On other models you
-can request it explicitly (patch 0004 provides the required KVM handling):
+Patch 0004 provides the required KVM `DR6_BLD` handling for the standard
+`bus-lock-detect` CPU feature. With `-cpu host` it is enabled automatically
+when the host supports it; on other models you can request it explicitly:
 
 ```sh
 -cpu EPYC-<model>,bus-lock-detect=on

@@ -21,18 +21,6 @@ abuild -r         # build
 All DKVM features are configured through standard QEMU CPU properties on the
 `-cpu` flag plus the `-smp` topology.
 
-### CPU model versions
-
-The patches add new CPU model versions:
-
-| Model | Latest version | Defaults added by patches |
-|-------|----------------|---------------------------|
-| `EPYC-Turin` | v2 | `x-force-cpuid-0x80000026=on`, `bus-lock-detect=on` |
-| `EPYC-Genoa` | v3 | `x-force-cpuid-0x80000026=on` |
-
-Use the unversioned model name (for example `EPYC-Turin`) to get the latest
-version, or select an older version with `EPYC-Turin-v1` / `EPYC-Genoa-v2`.
-
 ### Enable die topology (required for per-die L3)
 
 `x-force-cpuid-0x80000026` is enabled automatically on Zen4+ AMD CPUs
@@ -79,9 +67,9 @@ native host passthrough.
 
 ### Bus-lock detection
 
-`EPYC-Turin` v2 enables `bus-lock-detect=on` by default. Other models can
-request it explicitly; patch `0004` supplies the required KVM `DR6_BLD`
-handling:
+Patch `0004` supplies the required KVM `DR6_BLD` handling for the standard
+`bus-lock-detect` CPU feature. With `-cpu host` it is enabled automatically
+when the host supports it; other models can request it explicitly:
 
 ```sh
 -cpu EPYC-<model>,bus-lock-detect=on
